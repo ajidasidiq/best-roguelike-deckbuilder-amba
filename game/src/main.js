@@ -18,6 +18,7 @@ let run = null;
 let screen = 'title';
 let returnScreen = 'map';
 let foeUid = 1;
+let pileView = null; // 'draw' | 'discard' | 'exhaust' while the pile inspector is open
 
 function newRun(hard = false) {
   const seedText = params.get('seed') || String(Math.floor(Math.random() * 1e9));
@@ -31,6 +32,7 @@ function newRun(hard = false) {
     combat: null, reward: null, shop: null, event: null, pick: null,
     floaters: [], muted: isMuted(), startedAt: Date.now(), message: '',
   };
+  pileView = null;
   screen = 'map';
 }
 
@@ -94,6 +96,7 @@ function startCombat(kind) {
       : 'Read their intents above their heads, then spend your Energy.',
   };
   run.combat.block = relicSum('startBlock');
+  pileView = null;
   screen = 'combat';
   startPlayerTurn(true);
 }
@@ -433,6 +436,7 @@ function render() {
       <button class="bigbtn" data-action="leave">Back to the road</button>`);
   } else if (screen === 'win') html = view.endHtml(run, true);
   else if (screen === 'over') html = view.endHtml(run, false);
+  if (pileView && screen === 'combat') html += view.pileHtml(run, pileView);
   app.innerHTML = html;
   status.textContent = run && run.combat && screen === 'combat'
     ? run.combat.log : `Emberwick, ${screen} screen`;
@@ -449,6 +453,18 @@ app.addEventListener('click', (event) => {
   else if (action === 'mute') { run.muted = toggleMute(); }
   else if (action === 'view-deck') { returnScreen = screen; screen = 'deck'; }
   else if (action === 'close-deck') { screen = returnScreen; }
+  else if (action === 'view-pile') {
+    if (['draw', 'discard', 'exhaust'].includes(el.dataset.pile)) {
+      pileView = el.dataset.pile;
+      sfx.card();
+    }
+  }
+  else if (action === 'close-pile') {
+    // Only the backdrop itself or the Back button closes the inspector;
+    // clicks on the cards inside it must not dismiss it.
+    if (el.tagName !== 'BUTTON' && event.target !== el) return;
+    pileView = null;
+  }
   else if (action === 'enter') { enterNode(el.dataset.node); return; }
   else if (action === 'play') { tryPlay(uid); return; }
   else if (action === 'target') {
@@ -552,6 +568,11 @@ document.addEventListener('keydown', (event) => {
     newRun(false); render(); return;
   }
   if (screen !== 'combat' || !run.combat) return;
+  if (pileView) {
+    // The pile inspector is modal: Esc closes it, other combat keys wait.
+    if (event.key === 'Escape') { pileView = null; render(); }
+    return;
+  }
   if (event.key >= '1' && event.key <= '9') {
     const card = run.combat.hand[Number(event.key) - 1];
     if (card) tryPlay(card.uid);

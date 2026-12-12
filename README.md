@@ -23,9 +23,12 @@ python3 -m http.server 8080 --directory game
 # open http://localhost:8080
 ```
 
-Mouse: click a card, then a foe if it needs a target. Keys: 1–9 play cards,
-Enter ends the turn, Esc cancels. No build step, no network requests, no
-external assets — the art is SVG drawn in code and the sound is synthesized.
+Mouse: click a card, then a foe if it needs a target. Click the draw,
+discard or exhaust pile mid-fight to inspect its cards (the draw pile is
+shown sorted by name, so its order stays hidden). Keys: 1–9 play cards,
+Enter ends the turn, Esc cancels or closes the pile view. No build step, no
+network requests, no external assets — the art is SVG drawn in code and the
+sound is synthesized.
 
 ## Layout
 

@@ -189,9 +189,9 @@ export function combatHtml(run) {
       <div class="energy" title="Energy: spend it to play cards, refills each turn">
         <div><b>${c.energy}/${c.maxEnergy}</b><small>ENERGY</small></div></div>
       <div class="piles">
-        <div class="pile" title="Draw pile: cards still to draw"><div><b>${c.draw.length}</b>🂡 DRAW</div></div>
-        <div class="pile discard" title="Discard pile: reshuffles when draw runs out"><div><b>${c.discard.length}</b>DISCARD</div></div>
-        <div class="pile exhaust" title="Exhausted: gone for this fight"><div><b>${c.exhaust.length}</b>EXHAUST</div></div>
+        <button class="pile" data-action="view-pile" data-pile="draw" title="Draw pile: cards still to draw — click to view them"><div><b>${c.draw.length}</b>🂡 DRAW</div></button>
+        <button class="pile discard" data-action="view-pile" data-pile="discard" title="Discard pile: reshuffles when draw runs out — click to view it"><div><b>${c.discard.length}</b>DISCARD</div></button>
+        <button class="pile exhaust" data-action="view-pile" data-pile="exhaust" title="Exhausted: gone for this fight — click to view it"><div><b>${c.exhaust.length}</b>EXHAUST</div></button>
       </div>
       <div class="hand">${hand || '<p style="font-size:19px;padding-bottom:70px">No cards in hand — end the turn.</p>'}</div>
       <div class="hintbar">${c.selectedUid
@@ -199,6 +199,41 @@ export function combatHtml(run) {
         : 'Click a card to play it.<br>Keys 1–9 play, Enter ends turn.'}</div>
       <button class="endturn" data-action="end-turn" ${c.busy ? 'disabled' : ''}>End Turn ⏭</button>
       <div class="potions">${potions}</div>
+    </div></div>`;
+}
+
+const PILE_META = {
+  draw: ['🂡 Draw Pile',
+    'Shown sorted by name — the draw order itself stays hidden, keeper. '
+    + 'When this pile runs out, your discard pile shuffles back into it.'],
+  discard: ['🗑 Discard Pile',
+    'Played cards rest here, then shuffle back into the draw pile when it '
+    + 'runs empty. Count what is here to know what is still coming.'],
+  exhaust: ['✦ Exhausted',
+    'Gone for the rest of this fight. Powers and one-shot flames rest here '
+    + 'once they have done their work.'],
+};
+
+// Mid-combat pile inspector: click a pile to see exactly which cards are in
+// it, so a keeper can count outs before committing Energy. Read-only; the
+// draw pile is sorted so viewing it never leaks the upcoming draw order.
+export function pileHtml(run, which) {
+  const c = run.combat;
+  const meta = PILE_META[which];
+  if (!c || !meta) return '';
+  const cards = c[which].slice()
+    .sort((a, b) => cardById[a.id].name.localeCompare(cardById[b.id].name)
+      || Number(b.upgraded) - Number(a.upgraded))
+    .map((card) => cardHtml(card)).join('');
+  return `<div class="overlay" data-action="close-pile">
+    <div class="panel pile-panel">
+      <h2>${meta[0]} — ${c[which].length} card${c[which].length === 1 ? '' : 's'}</h2>
+      <p class="lead">${meta[1]}</p>
+      <div class="deckgrid">${cards
+        || '<p class="lead">Nothing here yet — the lantern shows only bare stone.</p>'}</div>
+      <div class="btnrow" style="justify-content:center">
+        <button class="bigbtn" data-action="close-pile">Back to the fight</button>
+      </div>
     </div></div>`;
 }
 
